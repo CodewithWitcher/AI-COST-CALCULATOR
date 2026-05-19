@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Model Cost Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⟁</div>
+      <div>
+        <h1>AI Cost <span>Calculator</span></h1>
+        <div class="tagline">// per-query pricing for LLM APIs</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="formula-bar">
+    <span class="formula-label">Formula</span>
+    <span class="formula-piece">Input Tokens</span>
+    <span class="formula-op">×</span>
+    <span class="formula-piece">Input $/1M</span>
+    <span class="formula-op">÷ 1,000,000</span>
+    <span class="formula-op">+</span>
+    <span class="formula-piece">Output Tokens</span>
+    <span class="formula-op">×</span>
+    <span class="formula-piece">Output $/1M</span>
+    <span class="formula-op">÷ 1,000,000</span>
+    <span class="formula-op">=</span>
+    <span class="formula-piece" style="color:var(--accent3)">Cost per Query</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calculator')">Calculator</button>
+    <button class="tab" onclick="switchTab('compare')">Compare Models</button>
+    <button class="tab" onclick="switchTab('guide')">Token Guide</button>
+  </div>
+
+  <div id="tab-calculator" class="tab-content active">
+    <div class="grid">
+
+      <div class="card" style="grid-column: 1 / -1">
+        <div class="card-title">Step 1 — Select or Configure Model</div>
+        <div class="model-grid" id="modelGrid"></div>
+
+        <hr class="divider">
+        <div class="section-title">
+          Custom / Other Model
+          <span class="badge">manual entry</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="field">
+            <label>Input Price <em>($/1M tokens)</em></label>
+            <div class="input-row">
+              <input type="number" id="customInput" placeholder="e.g. 3.00" step="0.01" oninput="onCustomChange()">
+              <span class="unit">$ / 1M tok</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Output Price <em>($/1M tokens)</em></label>
+            <div class="input-row">
+              <input type="number" id="customOutput" placeholder="e.g. 15.00" step="0.01" oninput="onCustomChange()">
+              <span class="unit">$ / 1M tok</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Step 2 — Input Tokens (Prompt)</div>
+        <div class="field">
+          <label>Token Count</label>
+          <div class="input-row">
+            <input type="number" id="inputTokens" value="1000" min="0" oninput="syncSlider('inputSlider', this.value, 0, 50000); calculate()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <input type="range" id="inputSlider" min="0" max="50000" value="1000" oninput="syncInput('inputTokens', this.value); calculate()">
+        <div class="range-labels"><span>0</span><span>10k</span><span>25k</span><span>50k</span></div>
+
+        <div class="info-box" style="margin-top:16px;">
+          📌 ~1 token ≈ 4 chars in English. A typical user prompt is 50–500 tokens. System prompts add 200–2000 tokens on top.
+        </div>
+
+        <hr class="divider">
+        <div class="section-title" style="font-size:12px;">Paste text to estimate tokens</div>
+        <div class="token-helper">
+          <textarea id="promptText" placeholder="Paste your prompt here to estimate token count..." oninput="estimateTokens('promptText', 'promptTokenCount')"></textarea>
+          <div class="token-count-display">Estimated tokens: <span id="promptTokenCount">0</span> &nbsp;|&nbsp; Characters: <span id="promptCharCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Step 3 — Output Tokens (Response)</div>
+        <div class="field">
+          <label>Token Count</label>
+          <div class="input-row">
+            <input type="number" id="outputTokens" value="500" min="0" oninput="syncSlider('outputSlider', this.value, 0, 16000); calculate()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <input type="range" id="outputSlider" min="0" max="16000" value="500" oninput="syncInput('outputTokens', this.value); calculate()">
+        <div class="range-labels"><span>0</span><span>4k</span><span>8k</span><span>16k</span></div>
+
+        <div class="info-box" style="margin-top:16px;">
+          📌 A short reply is ~100–300 tokens. A detailed essay is ~1000–3000 tokens. Code with explanation: ~500–2000 tokens.
+        </div>
+
+        <hr class="divider">
+        <div class="section-title" style="font-size:12px;">Paste expected response to estimate</div>
+        <div class="token-helper">
+          <textarea id="responseText" placeholder="Paste expected response here..." oninput="estimateTokens('responseText', 'responseTokenCount')"></textarea>
+          <div class="token-count-display">Estimated tokens: <span id="responseTokenCount">0</span> &nbsp;|&nbsp; Characters: <span id="responseCharCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="results-card">
+        <div class="card-title" style="color:var(--accent); margin-bottom:24px;">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
+          Cost Breakdown
+          <span id="selectedModelLabel" style="color:var(--muted);font-size:10px;"></span>
+        </div>
+
+        <div class="cost-display">
+          <div class="cost-item">
+            <div class="cost-label">Input Cost</div>
+            <div class="cost-value" id="inputCost">$0.000000</div>
+            <div class="cost-sub" id="inputCostSub">— tokens × —</div>
+          </div>
+          <div class="cost-item">
+            <div class="cost-label">Output Cost</div>
+            <div class="cost-value" id="outputCost">$0.000000</div>
+            <div class="cost-sub" id="outputCostSub">— tokens × —</div>
+          </div>
+          <div class="cost-item total">
+            <div class="cost-label">Total Per Query</div>
+            <div class="cost-value glow" id="totalCost">$0.000000</div>
+            <div class="cost-sub" id="queriesPerDollar">— queries per $1</div>
+          </div>
+        </div>
+
+        <div class="breakdown" id="breakdownTable">
+          <div class="breakdown-row"><span class="bl">Model</span><span class="bv" id="bModel">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input tokens</span><span class="bv" id="bInputTok">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input price ($/1M)</span><span class="bv" id="bInputPrice">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input cost</span><span class="bv" id="bInputCost">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output tokens</span><span class="bv" id="bOutputTok">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output price ($/1M)</span><span class="bv" id="bOutputPrice">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output cost</span><span class="bv" id="bOutputCost">—</span></div>
+          <div class="breakdown-row highlight"><span class="bl">Total per query</span><span class="bv" id="bTotal">—</span></div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div class="section-title">Scale Projections</div>
+          <div class="projections" id="projections"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="tab-compare" class="tab-content">
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Configure Query</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="field">
+          <label>Input Tokens</label>
+          <div class="input-row">
+            <input type="number" id="cmpInput" value="1000" oninput="renderCompare()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Output Tokens</label>
+          <div class="input-row">
+            <input type="number" id="cmpOutput" value="500" oninput="renderCompare()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">All Models — Cost Comparison</div>
+      <table class="compare-table" id="compareTable">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Provider</th>
+            <th>Input $/1M</th>
+            <th>Output $/1M</th>
+            <th>Cost/Query</th>
+            <th>Queries/$1</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-guide" class="tab-content">
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">What is a Token?</div>
+        <div style="font-size:13px;line-height:1.9;color:#b0b0c8;">
+          <p style="margin-bottom:12px;">Tokens are chunks of text — roughly <strong style="color:var(--accent)">4 characters</strong> in English, or about <strong style="color:var(--accent)">¾ of a word</strong>. Tokenization splits words into subword units.</p>
+          <p style="margin-bottom:12px;">Examples:</p>
+          <div class="breakdown" style="margin-bottom:12px;">
+            <div class="breakdown-row"><span class="bl">"Hello world"</span><span class="bv">2 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">"OpenAI"</span><span class="bv">2 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">"Anthropomorphic"</span><span class="bv">4 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 sentence (~60 chars)</span><span class="bv">~15 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 page of text (~500 words)</span><span class="bv">~650 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 novel (~90k words)</span><span class="bv">~120k tokens</span></div>
+          </div>
+          <p>Code tends to use more tokens than prose due to symbols and whitespace.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Quick Estimation Rules</div>
+        <div class="breakdown">
+          <div class="breakdown-row"><span class="bl">Rule of thumb</span><span class="bv">1 token ≈ 4 chars</span></div>
+          <div class="breakdown-row"><span class="bl">Chars → tokens</span><span class="bv">chars ÷ 4</span></div>
+          <div class="breakdown-row"><span class="bl">Words → tokens</span><span class="bv">words × 1.33</span></div>
+          <div class="breakdown-row"><span class="bl">Tokens → words</span><span class="bv">tokens × 0.75</span></div>
+          <div class="breakdown-row"><span class="bl">Short chat message</span><span class="bv">10–50 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Typical prompt</span><span class="bv">100–500 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">System prompt</span><span class="bv">200–2000 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Short AI reply</span><span class="bv">100–300 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Long detailed reply</span><span class="bv">1000–3000 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Code file (~200 lines)</span><span class="bv">~500–1000 tokens</span></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div class="card-title">Pricing Models Explained</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;font-size:12px;font-family:var(--mono);color:#b0b0c8;line-height:1.8;">
+          <div>
+            <div style="color:var(--accent);font-weight:500;margin-bottom:8px;">Per-Token Pricing (most common)</div>
+            Charged separately for input and output tokens.<br>
+            <strong>Formula:</strong> (input_tok ÷ 1M × input_price) + (output_tok ÷ 1M × output_price)
+          </div>
+          <div>
+            <div style="color:var(--accent3);font-weight:500;margin-bottom:8px;">Batch Pricing</div>
+            Many providers offer 50% discount for async/batch requests that don't need real-time responses. Great for bulk processing.
+          </div>
+          <div>
+            <div style="color:#a78bfa;font-weight:500;margin-bottom:8px;">Context Caching</div>
+            Anthropic & Google offer caching of repeated context (system prompts, docs). Cached reads are ~90% cheaper. Write cache once, save on reads.
+          </div>
+          <div>
+            <div style="color:#fb7185;font-weight:500;margin-bottom:8px;">Subscription Plans</div>
+            Some providers charge flat monthly fees. Better if usage is predictable and high volume. Calculate break-even vs pay-per-token.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    AI Cost Calculator &nbsp;·&nbsp; Prices are approximate — verify at provider's official pricing page &nbsp;·&nbsp; Built for per-query cost visibility
+  </footer>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

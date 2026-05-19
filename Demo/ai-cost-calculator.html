@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redirecting...</title>
+<meta http-equiv="refresh" content="0; url=../">
+<script>
+  window.location.replace('../');
+</script>
+</head>
+<body>
+  <p>This page moved. <a href="../">Go to AI Cost Calculator</a>.</p>
+</body>
+</html>
+
+  /* Model selector */
+  .model-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .model-chip {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .model-chip:hover { border-color: var(--accent); }
+  .model-chip.active { border-color: var(--accent); background: rgba(0,229,160,0.08); }
+
+  .model-chip .name { font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .model-chip .price { color: var(--muted); font-size: 10px; }
+  .model-chip .price span { color: var(--accent3); }
+
+  /* Inputs */
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  label em { color: var(--accent3); font-style: normal; }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .input-row:focus-within { border-color: var(--accent); }
+
+  .input-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .input-row .unit {
+    padding: 0 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    border-left: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.2);
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Results panel */
+  .results-card {
+    background: linear-gradient(135deg, #0f1a14, #0f0f1a);
+    border: 1.5px solid rgba(0,229,160,0.3);
+    border-radius: 16px;
+    padding: 28px;
+    grid-column: 1 / -1;
+  }
+
+  .cost-display {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .cost-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .cost-item .cost-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .cost-item .cost-value {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .cost-item .cost-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .cost-item.total { border-color: var(--accent); background: rgba(0,229,160,0.05); }
+  .cost-item.total .cost-value { font-size: 30px; }
+
+  /* Breakdown */
+  .breakdown {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 0;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row .bl { color: var(--muted); }
+  .breakdown-row .bv { color: var(--text); }
+  .breakdown-row.highlight .bv { color: var(--accent); font-weight: 500; }
+
+  /* Scale projections */
+  .projections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .proj-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .proj-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .proj-cost {
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--accent3);
+  }
+
+  /* Custom model section */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.4);
+    color: #a78bfa;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    background: transparent;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Token counter */
+  .token-helper {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 8px;
+  }
+
+  .token-helper textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .token-count-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .token-count-display span { color: var(--accent3); }
+
+  /* Comparison table */
+  .compare-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  .compare-table th {
+    text-align: left;
+    padding: 10px 12px;
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: rgba(0,229,160,0.03); }
+  .compare-table .cheapest td { background: rgba(0,229,160,0.05); }
+  .compare-table .cheapest td:first-child { border-left: 2px solid var(--accent); }
+  .pill { display: inline-block; background: rgba(0,229,160,0.15); color: var(--accent); border-radius: 4px; padding: 2px 7px; font-size: 10px; }
+  .pill.red { background: rgba(244,63,94,0.15); color: #fb7185; }
+  .pill.yellow { background: rgba(245,158,11,0.15); color: var(--accent3); }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+
+  .glow { animation: glow 2s ease-in-out infinite alternate; }
+  @keyframes glow {
+    from { text-shadow: 0 0 10px rgba(0,229,160,0.4); }
+    to { text-shadow: 0 0 20px rgba(0,229,160,0.8), 0 0 40px rgba(0,229,160,0.3); }
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .info-box {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #d4a017;
+    line-height: 1.6;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⟁</div>
+      <div>
+        <h1>AI Cost <span>Calculator</span></h1>
+        <div class="tagline">// per-query pricing for LLM APIs</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Formula explanation -->
+  <div class="formula-bar">
+    <span class="formula-label">Formula</span>
+    <span class="formula-piece">Input Tokens</span>
+    <span class="formula-op">×</span>
+    <span class="formula-piece">Input $/1M</span>
+    <span class="formula-op">÷ 1,000,000</span>
+    <span class="formula-op">+</span>
+    <span class="formula-piece">Output Tokens</span>
+    <span class="formula-op">×</span>
+    <span class="formula-piece">Output $/1M</span>
+    <span class="formula-op">÷ 1,000,000</span>
+    <span class="formula-op">=</span>
+    <span class="formula-piece" style="color:var(--accent3)">Cost per Query</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calculator')">Calculator</button>
+    <button class="tab" onclick="switchTab('compare')">Compare Models</button>
+    <button class="tab" onclick="switchTab('guide')">Token Guide</button>
+  </div>
+
+  <!-- CALCULATOR TAB -->
+  <div id="tab-calculator" class="tab-content active">
+    <div class="grid">
+
+      <!-- Model selector -->
+      <div class="card" style="grid-column: 1 / -1">
+        <div class="card-title">Step 1 — Select or Configure Model</div>
+        <div class="model-grid" id="modelGrid"></div>
+
+        <hr class="divider">
+        <div class="section-title">
+          Custom / Other Model
+          <span class="badge">manual entry</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="field">
+            <label>Input Price <em>($/1M tokens)</em></label>
+            <div class="input-row">
+              <input type="number" id="customInput" placeholder="e.g. 3.00" step="0.01" oninput="onCustomChange()">
+              <span class="unit">$ / 1M tok</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Output Price <em>($/1M tokens)</em></label>
+            <div class="input-row">
+              <input type="number" id="customOutput" placeholder="e.g. 15.00" step="0.01" oninput="onCustomChange()">
+              <span class="unit">$ / 1M tok</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Token inputs -->
+      <div class="card">
+        <div class="card-title">Step 2 — Input Tokens (Prompt)</div>
+        <div class="field">
+          <label>Token Count</label>
+          <div class="input-row">
+            <input type="number" id="inputTokens" value="1000" min="0" oninput="syncSlider('inputSlider', this.value, 0, 50000); calculate()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <input type="range" id="inputSlider" min="0" max="50000" value="1000" oninput="syncInput('inputTokens', this.value); calculate()">
+        <div class="range-labels"><span>0</span><span>10k</span><span>25k</span><span>50k</span></div>
+
+        <div class="info-box" style="margin-top:16px;">
+          📌 ~1 token ≈ 4 chars in English. A typical user prompt is 50–500 tokens. System prompts add 200–2000 tokens on top.
+        </div>
+
+        <hr class="divider">
+        <div class="section-title" style="font-size:12px;">Paste text to estimate tokens</div>
+        <div class="token-helper">
+          <textarea id="promptText" placeholder="Paste your prompt here to estimate token count..." oninput="estimateTokens('promptText', 'promptTokenCount')"></textarea>
+          <div class="token-count-display">Estimated tokens: <span id="promptTokenCount">0</span> &nbsp;|&nbsp; Characters: <span id="promptCharCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Step 3 — Output Tokens (Response)</div>
+        <div class="field">
+          <label>Token Count</label>
+          <div class="input-row">
+            <input type="number" id="outputTokens" value="500" min="0" oninput="syncSlider('outputSlider', this.value, 0, 16000); calculate()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <input type="range" id="outputSlider" min="0" max="16000" value="500" oninput="syncInput('outputTokens', this.value); calculate()">
+        <div class="range-labels"><span>0</span><span>4k</span><span>8k</span><span>16k</span></div>
+
+        <div class="info-box" style="margin-top:16px;">
+          📌 A short reply is ~100–300 tokens. A detailed essay is ~1000–3000 tokens. Code with explanation: ~500–2000 tokens.
+        </div>
+
+        <hr class="divider">
+        <div class="section-title" style="font-size:12px;">Paste expected response to estimate</div>
+        <div class="token-helper">
+          <textarea id="responseText" placeholder="Paste expected response here..." oninput="estimateTokens('responseText', 'responseTokenCount')"></textarea>
+          <div class="token-count-display">Estimated tokens: <span id="responseTokenCount">0</span> &nbsp;|&nbsp; Characters: <span id="responseCharCount">0</span></div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-card">
+        <div class="card-title" style="color:var(--accent); margin-bottom:24px;">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
+          Cost Breakdown
+          <span id="selectedModelLabel" style="color:var(--muted);font-size:10px;"></span>
+        </div>
+
+        <div class="cost-display">
+          <div class="cost-item">
+            <div class="cost-label">Input Cost</div>
+            <div class="cost-value" id="inputCost">$0.000000</div>
+            <div class="cost-sub" id="inputCostSub">— tokens × —</div>
+          </div>
+          <div class="cost-item">
+            <div class="cost-label">Output Cost</div>
+            <div class="cost-value" id="outputCost">$0.000000</div>
+            <div class="cost-sub" id="outputCostSub">— tokens × —</div>
+          </div>
+          <div class="cost-item total">
+            <div class="cost-label">Total Per Query</div>
+            <div class="cost-value glow" id="totalCost">$0.000000</div>
+            <div class="cost-sub" id="queriesPerDollar">— queries per $1</div>
+          </div>
+        </div>
+
+        <div class="breakdown" id="breakdownTable">
+          <div class="breakdown-row"><span class="bl">Model</span><span class="bv" id="bModel">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input tokens</span><span class="bv" id="bInputTok">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input price ($/1M)</span><span class="bv" id="bInputPrice">—</span></div>
+          <div class="breakdown-row"><span class="bl">Input cost</span><span class="bv" id="bInputCost">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output tokens</span><span class="bv" id="bOutputTok">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output price ($/1M)</span><span class="bv" id="bOutputPrice">—</span></div>
+          <div class="breakdown-row"><span class="bl">Output cost</span><span class="bv" id="bOutputCost">—</span></div>
+          <div class="breakdown-row highlight"><span class="bl">Total per query</span><span class="bv" id="bTotal">—</span></div>
+        </div>
+
+        <!-- Scale projections -->
+        <div style="margin-top:20px;">
+          <div class="section-title">Scale Projections</div>
+          <div class="projections" id="projections"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COMPARE TAB -->
+  <div id="tab-compare" class="tab-content">
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Configure Query</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="field">
+          <label>Input Tokens</label>
+          <div class="input-row">
+            <input type="number" id="cmpInput" value="1000" oninput="renderCompare()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Output Tokens</label>
+          <div class="input-row">
+            <input type="number" id="cmpOutput" value="500" oninput="renderCompare()">
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">All Models — Cost Comparison</div>
+      <table class="compare-table" id="compareTable">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Provider</th>
+            <th>Input $/1M</th>
+            <th>Output $/1M</th>
+            <th>Cost/Query</th>
+            <th>Queries/$1</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GUIDE TAB -->
+  <div id="tab-guide" class="tab-content">
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">What is a Token?</div>
+        <div style="font-size:13px;line-height:1.9;color:#b0b0c8;">
+          <p style="margin-bottom:12px;">Tokens are chunks of text — roughly <strong style="color:var(--accent)">4 characters</strong> in English, or about <strong style="color:var(--accent)">¾ of a word</strong>. Tokenization splits words into subword units.</p>
+          <p style="margin-bottom:12px;">Examples:</p>
+          <div class="breakdown" style="margin-bottom:12px;">
+            <div class="breakdown-row"><span class="bl">"Hello world"</span><span class="bv">2 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">"OpenAI"</span><span class="bv">2 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">"Anthropomorphic"</span><span class="bv">4 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 sentence (~60 chars)</span><span class="bv">~15 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 page of text (~500 words)</span><span class="bv">~650 tokens</span></div>
+            <div class="breakdown-row"><span class="bl">1 novel (~90k words)</span><span class="bv">~120k tokens</span></div>
+          </div>
+          <p>Code tends to use more tokens than prose due to symbols and whitespace.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Quick Estimation Rules</div>
+        <div class="breakdown">
+          <div class="breakdown-row"><span class="bl">Rule of thumb</span><span class="bv">1 token ≈ 4 chars</span></div>
+          <div class="breakdown-row"><span class="bl">Chars → tokens</span><span class="bv">chars ÷ 4</span></div>
+          <div class="breakdown-row"><span class="bl">Words → tokens</span><span class="bv">words × 1.33</span></div>
+          <div class="breakdown-row"><span class="bl">Tokens → words</span><span class="bv">tokens × 0.75</span></div>
+          <div class="breakdown-row"><span class="bl">Short chat message</span><span class="bv">10–50 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Typical prompt</span><span class="bv">100–500 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">System prompt</span><span class="bv">200–2000 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Short AI reply</span><span class="bv">100–300 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Long detailed reply</span><span class="bv">1000–3000 tokens</span></div>
+          <div class="breakdown-row"><span class="bl">Code file (~200 lines)</span><span class="bv">~500–1000 tokens</span></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div class="card-title">Pricing Models Explained</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;font-size:12px;font-family:var(--mono);color:#b0b0c8;line-height:1.8;">
+          <div>
+            <div style="color:var(--accent);font-weight:500;margin-bottom:8px;">Per-Token Pricing (most common)</div>
+            Charged separately for input and output tokens.<br>
+            <strong>Formula:</strong> (input_tok ÷ 1M × input_price) + (output_tok ÷ 1M × output_price)
+          </div>
+          <div>
+            <div style="color:var(--accent3);font-weight:500;margin-bottom:8px;">Batch Pricing</div>
+            Many providers offer 50% discount for async/batch requests that don't need real-time responses. Great for bulk processing.
+          </div>
+          <div>
+            <div style="color:#a78bfa;font-weight:500;margin-bottom:8px;">Context Caching</div>
+            Anthropic & Google offer caching of repeated context (system prompts, docs). Cached reads are ~90% cheaper. Write cache once, save on reads.
+          </div>
+          <div>
+            <div style="color:#fb7185;font-weight:500;margin-bottom:8px;">Subscription Plans</div>
+            Some providers charge flat monthly fees. Better if usage is predictable and high volume. Calculate break-even vs pay-per-token.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    AI Cost Calculator &nbsp;·&nbsp; Prices are approximate — verify at provider's official pricing page &nbsp;·&nbsp; Built for per-query cost visibility
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// MODEL DATABASE
+// ============================================================
+const MODELS = [
+  { id: 'claude-opus-4', name: 'Claude Opus 4', provider: 'Anthropic', input: 15, output: 75 },
+  { id: 'claude-sonnet-4', name: 'Claude Sonnet 4.5', provider: 'Anthropic', input: 3, output: 15 },
+  { id: 'claude-haiku-3', name: 'Claude Haiku 3.5', provider: 'Anthropic', input: 0.8, output: 4 },
+  { id: 'gpt4o', name: 'GPT-4o', provider: 'OpenAI', input: 2.5, output: 10 },
+  { id: 'gpt4o-mini', name: 'GPT-4o mini', provider: 'OpenAI', input: 0.15, output: 0.6 },
+  { id: 'gpt4-turbo', name: 'GPT-4 Turbo', provider: 'OpenAI', input: 10, output: 30 },
+  { id: 'gemini-15-pro', name: 'Gemini 1.5 Pro', provider: 'Google', input: 1.25, output: 5 },
+  { id: 'gemini-15-flash', name: 'Gemini 1.5 Flash', provider: 'Google', input: 0.075, output: 0.3 },
+  { id: 'gemini-2-flash', name: 'Gemini 2.0 Flash', provider: 'Google', input: 0.1, output: 0.4 },
+  { id: 'llama-3-70b', name: 'Llama 3.3 70B', provider: 'Groq/Together', input: 0.59, output: 0.79 },
+  { id: 'mistral-large', name: 'Mistral Large', provider: 'Mistral AI', input: 2, output: 6 },
+  { id: 'deepseek-v3', name: 'DeepSeek V3', provider: 'DeepSeek', input: 0.27, output: 1.1 },
+];
+
+let activeModel = MODELS[1]; // default: Claude Sonnet
+
+// ============================================================
+// RENDER MODEL CHIPS
+// ============================================================
+function renderModelGrid() {
+  const grid = document.getElementById('modelGrid');
+  grid.innerHTML = MODELS.map(m => `
+    <div class="model-chip ${m.id === activeModel.id ? 'active' : ''}" onclick="selectModel('${m.id}')">
+      <div class="name">${m.name}</div>
+      <div class="price">${m.provider}<br>In: <span>$${m.input}</span> | Out: <span>$${m.output}</span> / 1M</div>
+    </div>
+  `).join('');
+}
+
+function selectModel(id) {
+  activeModel = MODELS.find(m => m.id === id);
+  document.getElementById('customInput').value = '';
+  document.getElementById('customOutput').value = '';
+  renderModelGrid();
+  calculate();
+}
+
+function onCustomChange() {
+  const inp = parseFloat(document.getElementById('customInput').value);
+  const out = parseFloat(document.getElementById('customOutput').value);
+  if (!isNaN(inp) || !isNaN(out)) {
+    activeModel = { id: 'custom', name: 'Custom Model', provider: 'Custom', input: isNaN(inp) ? 0 : inp, output: isNaN(out) ? 0 : out };
+    // deselect chips
+    document.querySelectorAll('.model-chip').forEach(c => c.classList.remove('active'));
+    calculate();
+  }
+}
+
+// ============================================================
+// CALCULATION
+// ============================================================
+function fmt(n, decimals = 8) {
+  if (n === 0) return '$0.000000';
+  if (n < 0.000001) return '$' + n.toExponential(3);
+  if (n < 0.01) return '$' + n.toFixed(8);
+  if (n < 1) return '$' + n.toFixed(6);
+  if (n < 1000) return '$' + n.toFixed(4);
+  return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function calculate() {
+  const inputTok = parseInt(document.getElementById('inputTokens').value) || 0;
+  const outputTok = parseInt(document.getElementById('outputTokens').value) || 0;
+
+  const inputCost = (inputTok / 1_000_000) * activeModel.input;
+  const outputCost = (outputTok / 1_000_000) * activeModel.output;
+  const total = inputCost + outputCost;
+
+  document.getElementById('inputCost').textContent = fmt(inputCost);
+  document.getElementById('outputCost').textContent = fmt(outputCost);
+  document.getElementById('totalCost').textContent = fmt(total);
+
+  document.getElementById('inputCostSub').textContent = `${inputTok.toLocaleString()} tokens × $${activeModel.input}/1M`;
+  document.getElementById('outputCostSub').textContent = `${outputTok.toLocaleString()} tokens × $${activeModel.output}/1M`;
+
+  const qpd = total > 0 ? Math.floor(1 / total) : '∞';
+  document.getElementById('queriesPerDollar').textContent = `${typeof qpd === 'number' ? qpd.toLocaleString() : qpd} queries per $1`;
+
+  document.getElementById('selectedModelLabel').textContent = `// ${activeModel.name}`;
+
+  // Breakdown
+  document.getElementById('bModel').textContent = activeModel.name;
+  document.getElementById('bInputTok').textContent = inputTok.toLocaleString();
+  document.getElementById('bInputPrice').textContent = `$${activeModel.input} / 1M`;
+  document.getElementById('bInputCost').textContent = fmt(inputCost);
+  document.getElementById('bOutputTok').textContent = outputTok.toLocaleString();
+  document.getElementById('bOutputPrice').textContent = `$${activeModel.output} / 1M`;
+  document.getElementById('bOutputCost').textContent = fmt(outputCost);
+  document.getElementById('bTotal').textContent = fmt(total);
+
+  // Projections
+  const scales = [
+    { label: '100 queries', n: 100 },
+    { label: '1K queries', n: 1000 },
+    { label: '10K queries', n: 10000 },
+    { label: '100K queries', n: 100000 },
+    { label: '1M queries', n: 1_000_000 },
+  ];
+  document.getElementById('projections').innerHTML = scales.map(s => `
+    <div class="proj-item">
+      <div class="proj-count">${s.label}</div>
+      <div class="proj-cost">${fmt(total * s.n)}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// SLIDERS
+// ============================================================
+function syncSlider(sliderId, val, min, max) {
+  const slider = document.getElementById(sliderId);
+  slider.value = Math.min(max, Math.max(min, parseInt(val) || 0));
+}
+
+function syncInput(inputId, val) {
+  document.getElementById(inputId).value = val;
+}
+
+// ============================================================
+// TOKEN ESTIMATION
+// ============================================================
+function estimateTokens(textareaId, displayId) {
+  const text = document.getElementById(textareaId).value;
+  const est = Math.ceil(text.length / 4);
+  document.getElementById(displayId).textContent = est.toLocaleString();
+  const charId = textareaId === 'promptText' ? 'promptCharCount' : 'responseCharCount';
+  document.getElementById(charId).textContent = text.length.toLocaleString();
+}
+
+// ============================================================
+// COMPARE TABLE
+// ============================================================
+function renderCompare() {
+  const inTok = parseInt(document.getElementById('cmpInput').value) || 0;
+  const outTok = parseInt(document.getElementById('cmpOutput').value) || 0;
+
+  const withCost = MODELS.map(m => ({
+    ...m,
+    cost: (inTok / 1_000_000) * m.input + (outTok / 1_000_000) * m.output
+  })).sort((a, b) => a.cost - b.cost);
+
+  const min = withCost[0].cost;
+  const max = withCost[withCost.length - 1].cost;
+
+  document.getElementById('compareBody').innerHTML = withCost.map((m, i) => {
+    const ratio = m.cost > 0 ? (m.cost / withCost[0].cost) : 1;
+    const pill = i === 0 ? '<span class="pill">cheapest</span>' :
+                 ratio > 10 ? `<span class="pill red">${ratio.toFixed(0)}× pricier</span>` :
+                 `<span class="pill yellow">${ratio.toFixed(1)}×</span>`;
+    const qpd = m.cost > 0 ? Math.floor(1 / m.cost).toLocaleString() : '∞';
+    return `
+      <tr class="${i === 0 ? 'cheapest' : ''}">
+        <td><strong>${m.name}</strong></td>
+        <td style="color:var(--muted)">${m.provider}</td>
+        <td style="color:var(--accent)">$${m.input}</td>
+        <td style="color:var(--accent3)">$${m.output}</td>
+        <td style="color:var(--text);font-family:var(--mono)">${fmt(m.cost)}</td>
+        <td style="color:var(--muted);font-family:var(--mono)">${qpd}</td>
+        <td>${pill}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const ids = ['calculator','compare','guide'];
+    t.classList.toggle('active', ids[i] === id);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'compare') renderCompare();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderModelGrid();
+calculate();
+renderCompare();
+</script>
+</body>
+</html>
