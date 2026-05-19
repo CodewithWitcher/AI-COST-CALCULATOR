@@ -61,23 +61,38 @@ function fmt(n, decimals = 8) {
   return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
+function fmtInr(n) {
+  if (n === 0) return 'INR 0.0000';
+  if (n < 0.01) return 'INR ' + n.toFixed(6);
+  if (n < 1) return 'INR ' + n.toFixed(4);
+  if (n < 1000) return 'INR ' + n.toFixed(2);
+  return 'INR ' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
 function calculate() {
   const inputTok = parseInt(document.getElementById('inputTokens').value) || 0;
   const outputTok = parseInt(document.getElementById('outputTokens').value) || 0;
+  const inrRate = parseFloat(document.getElementById('inrRate').value) || 0;
 
   const inputCost = (inputTok / 1_000_000) * activeModel.input;
   const outputCost = (outputTok / 1_000_000) * activeModel.output;
   const total = inputCost + outputCost;
+  const inputCostInr = inputCost * inrRate;
+  const outputCostInr = outputCost * inrRate;
+  const totalInr = total * inrRate;
 
   document.getElementById('inputCost').textContent = fmt(inputCost);
   document.getElementById('outputCost').textContent = fmt(outputCost);
   document.getElementById('totalCost').textContent = fmt(total);
+  document.getElementById('totalCostInr').textContent = fmtInr(totalInr);
 
   document.getElementById('inputCostSub').textContent = `${inputTok.toLocaleString()} tokens × $${activeModel.input}/1M`;
   document.getElementById('outputCostSub').textContent = `${outputTok.toLocaleString()} tokens × $${activeModel.output}/1M`;
 
   const qpd = total > 0 ? Math.floor(1 / total) : '∞';
   document.getElementById('queriesPerDollar').textContent = `${typeof qpd === 'number' ? qpd.toLocaleString() : qpd} queries per $1`;
+  const qpi = totalInr > 0 ? Math.floor(1 / totalInr) : '∞';
+  document.getElementById('queriesPerInr').textContent = `${typeof qpi === 'number' ? qpi.toLocaleString() : qpi} queries per INR 1`;
 
   document.getElementById('selectedModelLabel').textContent = `// ${activeModel.name}`;
 
@@ -85,10 +100,13 @@ function calculate() {
   document.getElementById('bInputTok').textContent = inputTok.toLocaleString();
   document.getElementById('bInputPrice').textContent = `$${activeModel.input} / 1M`;
   document.getElementById('bInputCost').textContent = fmt(inputCost);
+  document.getElementById('bInputCostInr').textContent = fmtInr(inputCostInr);
   document.getElementById('bOutputTok').textContent = outputTok.toLocaleString();
   document.getElementById('bOutputPrice').textContent = `$${activeModel.output} / 1M`;
   document.getElementById('bOutputCost').textContent = fmt(outputCost);
+  document.getElementById('bOutputCostInr').textContent = fmtInr(outputCostInr);
   document.getElementById('bTotal').textContent = fmt(total);
+  document.getElementById('bTotalInr').textContent = fmtInr(totalInr);
 
   const scales = [
     { label: '100 queries', n: 100 },
